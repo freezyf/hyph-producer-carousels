@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyph Producer Carousels</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* VOICE  work: the team clicks through finished producer carousels
+     IDEA   the sibling of the Hyph Carousels page (same look), for the producer format
+     PICTURE each carousel's all-slides overview as its card; inside, its slides at full size (any number)
+     COLOUR near-black ground, Hyph lime for the page, each carousel's own colour on hover and inside
+     TYPE   Libre Caslon Text titles + Quicksand, as on the story-carousel page
+     LAYOUT card grid; carousel view = slide grid, click a slide for full size. Built by build-page.js. */
+  :root{color-scheme:dark;--bg:#0b0b0b;--card:#161616;--line:#262626;--text:#f2f2f2;--muted:#9a9a9a;--accent:#F0FF00}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.4 'Quicksand',system-ui,sans-serif;overflow-x:clip}
+  main{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
+  h1{font:700 34px/1.1 'Libre Caslon Text',Georgia,serif;margin:0 0 6px;text-wrap:balance}
+  h1 mark{background:var(--accent);color:#000;padding:0 .14em}
+  .sub{color:var(--muted);margin:0 0 32px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+  a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+  a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  a.card:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .thumb{display:block;width:100%;aspect-ratio:2260/1410;object-fit:cover;background:#000}
+  .info{padding:14px 16px 16px}
+  .title{font:700 20px/1.2 'Libre Caslon Text',Georgia,serif;margin:0 0 4px}
+  .line{font-weight:700;margin:0 0 8px}
+  .meta{color:var(--muted);font-size:14px;margin:0}
+  #view{display:none}
+  body.carousel #list{display:none} body.carousel #view{display:block}
+  .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+  .bar button{background:var(--accent);color:#000;border:0;border-radius:6px;font:700 15px/1 'Quicksand',sans-serif;padding:12px 14px;min-height:44px;cursor:pointer;flex:none}
+  .bar span{color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #view main{max-width:1400px;padding-top:28px}
+  #view h1{font-size:32px;line-height:1.15;margin-bottom:4px}
+  #view .line{font-size:18px;margin:0 0 4px}
+  #view .meta{font-size:16px;margin:0 0 28px}
+  .slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px 14px;align-items:start}
+  /* each carousel's slides are one tall picture (slides.jpg); the script sets its size from the slide count */
+  .sl{display:block;position:relative;width:100%;aspect-ratio:4/5;padding:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;cursor:zoom-in;background:#000 no-repeat}
+  .sl:hover{border-color:var(--accent)}
+  .num{display:block;margin:8px 2px 0;color:var(--muted);font:700 13px/1 'Quicksand'}
+  #big{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:10}
+  #big.open{display:flex}
+  #bigimg{width:min(96vw,calc(92vh * .8));aspect-ratio:4/5;background:#000 no-repeat;cursor:zoom-out}
+  #big button{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:0;border-radius:6px;background:#0009;color:#fff;font:700 28px/1 'Quicksand';cursor:pointer}
+  #prev{left:12px} #next{right:12px}
+  #bignum{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#ccc;font-size:14px}
+  @media (max-width:600px){main{padding:28px 16px 48px}.grid{grid-template-columns:1fr}.slides{grid-template-columns:1fr 1fr}#view h1{font-size:26px}}
+  @media (prefers-reduced-motion:reduce){a.card{transition:none}a.card:hover{transform:none}}
+</style></head>
+<body>
+<div id="list"><main>
+  <h1>Hyph <mark>producer carousels</mark></h1>
+  <p class="sub" id="sub">Loading the carousels…</p>
+  <div class="grid" id="grid"></div>
+</main></div>
+<div id="view">
+  <div class="bar"><button id="back" type="button">✕ Back to list</button><span id="otitle"></span></div>
+  <main id="vmain"></main>
+</div>
+<div id="big"><button id="prev" type="button" aria-label="Previous slide">‹</button><div id="bigimg" role="img"></div><button id="next" type="button" aria-label="Next slide">›</button><span id="bignum"></span></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  let list = [], listScroll = 0, sprite = '', bigAt = 0, count = 7;
+  const file = (c, name) => 'c/' + encodeURIComponent(c.id) + '/' + name;
+  const place = (node, i) => { node.style.backgroundImage = 'url("' + sprite + '")'; node.style.backgroundSize = '100% ' + count * 100 + '%'; node.style.backgroundPosition = '0 ' + (i / (count - 1) * 100) + '%'; };
+  const meta = c => (c.count || 7) + ' slides · Billboard chart week of ' + c.week;
+
+  const showBig = i => { bigAt = (i + count) % count; place($('bigimg'), bigAt); $('bigimg').setAttribute('aria-label', 'Slide ' + (bigAt + 1)); $('bignum').textContent = 'Slide ' + (bigAt + 1) + ' of ' + count; $('big').classList.add('open'); };
+  const closeBig = () => $('big').classList.remove('open');
+  $('bigimg').onclick = closeBig;
+  $('big').onclick = e => { if (e.target.id === 'big') closeBig(); };
+  $('prev').onclick = () => showBig(bigAt - 1);
+  $('next').onclick = () => showBig(bigAt + 1);
+  addEventListener('keydown', e => {
+    if ($('big').classList.contains('open')) {
+      if (e.key === 'Escape') closeBig(); else if (e.key === 'ArrowLeft') showBig(bigAt - 1); else if (e.key === 'ArrowRight') showBig(bigAt + 1);
+    } else if (e.key === 'Escape' && document.body.classList.contains('carousel')) goList();
+  });
+
+  const goList = () => { history.replaceState(null, '', location.pathname + location.search); render(); };
+  $('back').onclick = goList;
+
+  function renderList() {
+    $('sub').textContent = list.length + (list.length === 1 ? ' carousel' : ' carousels') + '. Click one to open it. “Back to list” brings you back here.';
+    const grid = $('grid'); grid.textContent = '';
+    for (const c of list) {
+      const a = el('a', 'card'); a.href = '#' + c.id;
+      if (c.colour) a.style.setProperty('--accent', c.colour);
+      const img = el('img', 'thumb'); img.loading = 'lazy'; img.alt = ''; img.src = file(c, 'card.jpg');
+      const info = el('div', 'info');
+      info.append(el('p', 'title', c.name), el('p', 'line', c.line), el('p', 'meta', meta(c)));
+      a.append(img, info);
+      a.addEventListener('click', () => { listScroll = scrollY; });
+      grid.appendChild(a);
+    }
+  }
+
+  function renderCarousel(c) {
+    const m = $('vmain'); m.textContent = '';
+    document.documentElement.style.setProperty('--accent', c.colour || '#F0FF00');
+    $('otitle').textContent = c.name + ' — ' + c.line;
+    document.title = c.name + ' — Hyph Producer Carousels';
+    m.append(el('h1', '', c.name), el('p', 'line', c.line), el('p', 'meta', meta(c) + ' · Click a slide to open it full size.'));
+    const grid = el('div', 'slides'); sprite = file(c, 'slides.jpg'); count = c.count || 7;
+    for (let n = 1; n <= count; n++) {
+      const b = el('button', 'sl'); b.type = 'button'; b.setAttribute('aria-label', 'Slide ' + n + ', open full size');
+      place(b, n - 1); b.onclick = () => showBig(n - 1);
+      const cell = el('div'); cell.append(b, el('span', 'num', 'Slide ' + n));
+      grid.appendChild(cell);
+    }
+    m.appendChild(grid);
+  }
+
+  function render() {
+    closeBig();
+    const id = location.hash.slice(1), c = list.find(x => x.id === id);
+    if (c) { document.body.classList.add('carousel'); renderCarousel(c); scrollTo(0, 0); }
+    else {
+      document.body.classList.remove('carousel'); $('vmain').textContent = '';
+      document.documentElement.style.setProperty('--accent', '#F0FF00'); document.title = 'Hyph Producer Carousels';
+      scrollTo(0, listScroll);
+    }
+  }
+  addEventListener('hashchange', render);
+
+  fetch('carousels.json').then(r => r.json()).then(d => { list = d; renderList(); render(); })
+    .catch(() => { $('sub').textContent = 'The carousel list could not be loaded. Reload the page to try again.'; });
+}
+</script>
+</body></html>
