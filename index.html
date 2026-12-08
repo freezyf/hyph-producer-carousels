@@ -65,12 +65,12 @@
 {
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  let list = [], listScroll = 0, sprite = '', bigAt = 0, count = 7;
+  let list = [], listScroll = 0, sprite = '', bigAt = 0, count = 7, labels = [];
   const file = (c, name) => 'c/' + encodeURIComponent(c.id) + '/' + name;
-  const place = (node, i) => { node.style.backgroundImage = 'url("' + sprite + '")'; node.style.backgroundSize = '100% ' + count * 100 + '%'; node.style.backgroundPosition = '0 ' + (i / (count - 1) * 100) + '%'; };
-  const meta = c => (c.count || 7) + ' slides · Billboard chart week of ' + c.week;
+  const place = (node, i) => { node.style.backgroundImage = 'url("' + sprite + '")'; node.style.backgroundSize = '100% ' + count * 100 + '%'; node.style.backgroundPosition = '0 ' + (count > 1 ? i / (count - 1) * 100 : 0) + '%'; };
+  const meta = c => { const n = c.count || 7; return n + ' ' + (c.unit || (n === 1 ? 'slide' : 'slides')) + (c.week ? ' · Billboard chart week of ' + c.week : '') + (c.note ? ' · ' + c.note : ''); };
 
-  const showBig = i => { bigAt = (i + count) % count; place($('bigimg'), bigAt); $('bigimg').setAttribute('aria-label', 'Slide ' + (bigAt + 1)); $('bignum').textContent = 'Slide ' + (bigAt + 1) + ' of ' + count; $('big').classList.add('open'); };
+  const showBig = i => { bigAt = (i + count) % count; place($('bigimg'), bigAt); $('bigimg').setAttribute('aria-label', 'Slide ' + (bigAt + 1)); $('bignum').textContent = (labels[bigAt] ? labels[bigAt] + ' · ' : 'Slide ') + (bigAt + 1) + ' of ' + count; $('big').classList.add('open'); };
   const closeBig = () => $('big').classList.remove('open');
   $('bigimg').onclick = closeBig;
   $('big').onclick = e => { if (e.target.id === 'big') closeBig(); };
@@ -106,11 +106,11 @@
     $('otitle').textContent = c.name + ' — ' + c.line;
     document.title = c.name + ' — Hyph Producer Carousels';
     m.append(el('h1', '', c.name), el('p', 'line', c.line), el('p', 'meta', meta(c) + ' · Click a slide to open it full size.'));
-    const grid = el('div', 'slides'); sprite = file(c, 'slides.jpg'); count = c.count || 7;
+    const grid = el('div', 'slides'); sprite = file(c, 'slides.jpg'); count = c.count || 7; labels = c.labels || [];
     for (let n = 1; n <= count; n++) {
       const b = el('button', 'sl'); b.type = 'button'; b.setAttribute('aria-label', 'Slide ' + n + ', open full size');
       place(b, n - 1); b.onclick = () => showBig(n - 1);
-      const cell = el('div'); cell.append(b, el('span', 'num', 'Slide ' + n));
+      const cell = el('div'); cell.append(b, el('span', 'num', labels[n - 1] || 'Slide ' + n));
       grid.appendChild(cell);
     }
     m.appendChild(grid);
