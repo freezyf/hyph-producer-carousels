@@ -127,7 +127,7 @@
   }
   addEventListener('hashchange', render);
 
-  fetch('carousels.json').then(r => r.json()).then(d => { list = d; renderList(); render(); })
+  fetch('carousels.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { list = d; renderList(); render(); })
     .catch(() => { $('sub').textContent = 'The carousel list could not be loaded. Reload the page to try again.'; });
 }
 </script>
